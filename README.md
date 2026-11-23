@@ -1,73 +1,65 @@
-# Topic Modeling Demo
+# Topic Modeling & Semantic Discovery
 
-A live, full-stack demo of the topic-modeling project: a FastAPI backend
-running LDA/NMF topic modeling, and a React frontend to submit text and
-see the results.
+A FastAPI and React application for extracting LDA or NMF topics from pasted text or uploaded documents and assigning each text segment to its dominant topic.
 
+## Architecture & Tech Stack
+
+- **Backend:** FastAPI 0.115, Uvicorn, Pydantic, and Python 3.11
+- **ML:** Scikit-learn `LatentDirichletAllocation`, `NMF`, `CountVectorizer`, and `TfidfVectorizer`
+- **Document parsing:** python-multipart, python-docx, pypdf, CSV/TSV, and plain text
+- **Frontend:** React 18, Vite 5, JavaScript, and Lucide React
+- **Containerization:** Docker and Docker Compose
+- **CI:** GitHub Actions running pytest and a Vite production build
+- **Exports:** CSV streaming and client-side JSON downloads
+
+## Project Structure
+
+```text
+backend/
+├── main.py            # API routes and modeling logic
+├── requirements.txt   # Python and test dependencies
+├── Dockerfile         # Python 3.11 API container
+└── tests/test_api.py  # API and file-upload tests
+frontend/
+├── src/App.jsx        # Analysis controls and results UI
+├── src/App.css        # Application styles
+└── package.json       # React and Vite dependencies
+docker-compose.yml     # Backend and frontend services
+.github/workflows/ci.yml
 ```
-ml-topic-demo/
-  backend/     FastAPI app (Python)
-  frontend/    React app (Vite)
+
+## Local Setup & Usage
+
+```bash
+docker compose up --build
 ```
 
-## 1. Run it locally first
+The API is available at `http://localhost:8000`; Swagger documentation is at `http://localhost:8000/docs`. The frontend is available at `http://localhost:5173`.
 
-**Backend**
+For separate processes:
+
 ```bash
 cd backend
-python -m venv venv
-source venv/bin/activate      # Windows: venv\Scripts\activate
+python -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn main:app --reload --port 8000
-```
-Visit http://localhost:8000/docs to try the API directly.
 
-**Frontend** (in a new terminal)
+cd ../frontend
+npm ci
+cp .env.example .env
+npm run dev -- --host 0.0.0.0
+```
+
+Run the test suite and frontend build from the repository root:
+
 ```bash
-cd frontend
-npm install
-cp .env.example .env          # VITE_API_URL=http://localhost:8000
-npm run dev
-```
-Visit http://localhost:5173 — paste text, click "Find Topics".
-
-## 2. Push to GitHub
-
-Create one repo (e.g. `topic-modeling-demo`) containing both `backend/`
-and `frontend/` folders, and push this whole project to it.
-
-## 3. Deploy the backend — Render (free)
-
-1. Go to render.com → sign up with GitHub (no card required).
-2. **New +** → **Web Service** → connect your repo.
-3. Set **Root Directory** to `backend`.
-4. Render will detect the `Dockerfile` automatically — leave environment
-   as Docker.
-5. Instance type: **Free**.
-6. Deploy. You'll get a URL like `https://topic-modeling-demo.onrender.com`.
-
-Note: on the free tier the service sleeps after 15 minutes of no traffic,
-so the first request after a while takes ~30-50s to wake up. Totally fine
-for a portfolio demo — just don't be surprised by it in an interview.
-
-## 4. Deploy the frontend — Vercel (free)
-
-1. Go to vercel.com → sign up with GitHub.
-2. **Add New** → **Project** → import the same repo.
-3. Set **Root Directory** to `frontend`.
-4. Framework preset: **Vite** (auto-detected).
-5. Add an environment variable:
-   `VITE_API_URL` = your Render backend URL from step 3.
-6. Deploy. You'll get a URL like `https://topic-modeling-demo.vercel.app`.
-
-## 5. Put it on your resume / GitHub
-
-Once both are live, add the Vercel link as the "live demo" for this
-project — e.g.:
-
-```
-Topic Modeling and Document Categorization | NLP, LDA, Gensim, Scikit-Learn
-Live demo: https://topic-modeling-demo.vercel.app
+cd backend && python -m pytest tests/ -v
+cd frontend && npm ci && npm run build
 ```
 
-A working link a recruiter can click beats a project bullet every time.
+## Engineering Notes & Limitations
+
+- Topic quality depends on the split segments and the requested 2–8 topic count; short or repetitive text can produce unstable or difficult-to-interpret components.
+- Topic labels are inferred from the first top word or bigram rather than from an external label-generation model.
+- The API permits CORS from any origin and runs modeling synchronously, so it is currently suited to local or low-load use rather than concurrent production inference.
