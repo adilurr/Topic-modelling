@@ -59,6 +59,31 @@ cd backend && python -m pytest tests/ -v
 cd ../frontend && npm ci && npm run build
 ```
 
+## Screenshots
+
+### Desktop (`1280×800`)
+
+#### Initial State
+![Desktop initial state (1280x800)](docs/screenshots/desktop-empty.png)
+
+#### Loading State (`Extracting Topics...`)
+![Desktop loading state (1280x800)](docs/screenshots/desktop-loading.png)
+
+#### Topic Extraction Results (`AI & Cloud Tech`, LDA)
+![Desktop topic extraction results (1280x800)](docs/screenshots/desktop-results.png)
+
+![Desktop sentence-level topic mapping (1280x800)](docs/screenshots/desktop-results-segments.png)
+
+### Mobile (`360×800`)
+
+| Initial State | Loading State |
+| :---: | :---: |
+| ![Phone initial state (360x800)](docs/screenshots/phone-empty.png) | ![Phone loading state (360x800)](docs/screenshots/phone-loading.png) |
+
+| Results (Stats & Composition) | Results (Topic Cards) |
+| :---: | :---: |
+| ![Phone results stats and composition (360x800)](docs/screenshots/phone-results.png) | ![Phone topic cards (360x800)](docs/screenshots/phone-results-topics.png) |
+
 ## Engineering Notes & Limitations
 
 - Topic quality varies with segment length and the configured 2–8 topic range; short or repetitive input can produce unstable components.
