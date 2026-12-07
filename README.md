@@ -1,91 +1,80 @@
 # Topic Modeling & Semantic Discovery
 
-A React and FastAPI application that extracts LDA or NMF topics from text or uploaded documents and reports topic-level word distributions and segment assignments.
+A React 18 and FastAPI web service that extracts LDA or NMF topics from text or uploaded documents with sentence-level assignments and CSV/JSON exports.
 
-## Architecture & Tech Stack
+[![CI](https://github.com/adilurr/Topic-modelling/actions/workflows/ci.yml/badge.svg)](https://github.com/adilurr/Topic-modelling/actions/workflows/ci.yml)
 
-- **Backend:** Python 3.11, FastAPI 0.115, Uvicorn, Pydantic, and python-multipart.
-- **Topic modeling:** Scikit-learn `LatentDirichletAllocation`, `NMF`, `CountVectorizer`, and `TfidfVectorizer`, with NumPy for matrix operations.
-- **Document parsing:** python-docx, pypdf, CSV, TSV, JSON, Markdown, and plain text decoding.
-- **Frontend:** React 18, Vite 5, JavaScript, Lucide React, and CSS.
-- **Containerization:** Docker for the API and Docker Compose for the backend/frontend development stack.
-- **CI:** GitHub Actions runs pytest under Python 3.11 and builds the Vite frontend with Node.js 20.
-- **Exports:** CSV streaming from FastAPI and browser-generated JSON downloads.
+- **Live Demo:** https://topic-modelling-rouge.vercel.app
 
-## Project Structure
+---
 
-```text
-backend/
-├── main.py            # API routes, modeling, upload parsing, and exports
-├── requirements.txt   # Python runtime and test dependencies
-├── Dockerfile         # Python 3.11 API container
-└── tests/test_api.py  # API endpoint tests
-frontend/
-├── src/App.jsx        # Text controls and results interface
-├── src/App.css        # Application styles
-├── src/main.jsx       # React entry point
-└── package.json       # React and Vite dependencies
-.github/workflows/ci.yml
- docker-compose.yml
+## Architecture
+
+```mermaid
+flowchart LR
+    UI["React 18 + Vite UI (:5173)"] -->|"POST /predict or /upload-file"| API["FastAPI Backend (:8000)"]
+    API -->|"CountVectorizer / TfidfVectorizer"| ML["Scikit-Learn LDA / NMF"]
+    ML -->|"Topics + segment confidences"| UI
+    API -->|"POST /export-csv"| CSV["Downloadable CSV"]
 ```
 
-## Local Setup & Usage
+---
 
-```bash
-docker compose up --build
-```
+## Benchmarks ([BENCHMARKS.md](BENCHMARKS.md))
 
-The backend serves `http://localhost:8000` and Swagger at `http://localhost:8000/docs`; the frontend is available at `http://localhost:5173`.
+- **Server startup:** `2.67 s` | **`GET /` (`n=100`, warmup `10`):** `0.803 ms` median (`2.761 ms` p95)
+- **`POST /predict` (`n=60`, warmup `5`) across repo `PRESETS`:**
+  - **LDA:** small (`685` chars) `30.285 ms` median (`33.105 ms` p95); medium (`2,876` chars) `80.470 ms` median (`114.480 ms` p95); large (`28,769` chars) `627.992 ms` median (`870.917 ms` p95)
+  - **NMF:** small `4.716 ms` median (`6.936 ms` p95); medium `21.322 ms` median (`26.177 ms` p95); large `38.438 ms` median (`46.217 ms` p95)
+- **Peak worker memory (`PeakWorkingSetSize`):** `139.23 MB` baseline -> `148.43 MB` peak
+- **Backend tests (`pytest`):** `16 passed, 1 warning in 6.01s`
+- **Frontend build (`npm run build`):** `1809 modules transformed`, built in `5.32s`
 
-For separate processes:
+---
 
-```bash
+## Run Locally (Verified Commands)
+
+### Backend
+```powershell
 cd backend
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn main:app --reload --port 8000
-
-cd ../frontend
-npm ci
-cp .env.example .env
-npm run dev -- --host 0.0.0.0
+.\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
+- Health check: `http://127.0.0.1:8000/` (`{"status":"ok","version":"2.1.0"}`)
+- Swagger docs: `http://127.0.0.1:8000/docs`
 
-Run the backend tests and frontend build with:
-
-```bash
-cd backend && python -m pytest tests/ -v
-cd ../frontend && npm ci && npm run build
+### Frontend
+```powershell
+cd frontend
+npm run build
 ```
+- Development server can be started with `npm run dev`.
+
+### Docker Compose (Not Executed Locally)
+`docker compose up --build` is defined in `docker-compose.yml`, **not executed on this host** because Docker is not installed.
+
+---
+
+## Tests
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m pytest tests/ -v --tb=short
+```
+- **Verified result:** `16 passed, 1 warning` (coverage is not configured).
+
+---
 
 ## Screenshots
 
-### Desktop (`1280×800`)
+| Desktop Initial | Desktop Results (`AI & Cloud Tech`, LDA) | Mobile Topic Cards |
+| :---: | :---: | :---: |
+| ![Desktop empty](docs/screenshots/desktop-empty.png) | ![Desktop results](docs/screenshots/desktop-results.png) | ![Phone topic cards](docs/screenshots/phone-results-topics.png) |
 
-#### Initial State
-![Desktop initial state (1280x800)](docs/screenshots/desktop-empty.png)
+---
 
-#### Loading State (`Extracting Topics...`)
-![Desktop loading state (1280x800)](docs/screenshots/desktop-loading.png)
+## Limitations
 
-#### Topic Extraction Results (`AI & Cloud Tech`, LDA)
-![Desktop topic extraction results (1280x800)](docs/screenshots/desktop-results.png)
-
-![Desktop sentence-level topic mapping (1280x800)](docs/screenshots/desktop-results-segments.png)
-
-### Mobile (`360×800`)
-
-| Initial State | Loading State |
-| :---: | :---: |
-| ![Phone initial state (360x800)](docs/screenshots/phone-empty.png) | ![Phone loading state (360x800)](docs/screenshots/phone-loading.png) |
-
-| Results (Stats & Composition) | Results (Topic Cards) |
-| :---: | :---: |
-| ![Phone results stats and composition (360x800)](docs/screenshots/phone-results.png) | ![Phone topic cards (360x800)](docs/screenshots/phone-results-topics.png) |
-
-## Engineering Notes & Limitations
-
-- Topic quality varies with segment length and the configured 2–8 topic range; short or repetitive input can produce unstable components.
-- Labels use the first top word or bigram from the selected topic and are not generated by a separate naming model.
-- Modeling runs synchronously in FastAPI with permissive CORS, so concurrent or high-volume inference would require queued/background execution and tighter origin controls.
+- **Unsupervised modeling:** LDA and NMF extract latent clusters without ground-truth labels, so accuracy/precision/recall/mAP are not applicable (`BENCHMARKS.md`).
+- **Topic stability & naming:** Quality depends on text length across the `2–8` topic range; labels use the first top word/bigram rather than a generative naming model.
+- **Synchronous execution & CORS:** `POST /predict` runs synchronously in FastAPI with `allow_origins=["*"]` in `backend/main.py`, which is unsuitable for untrusted high-concurrency workloads without queuing and stricter origin controls.
+- **NMF iteration limit:** `NMF(..., max_iter=500)` can emit scikit-learn `ConvergenceWarning` on some inputs.
